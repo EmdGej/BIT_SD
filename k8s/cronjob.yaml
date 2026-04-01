@@ -1,0 +1,34 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: app-log-archiver
+  namespace: logging-system
+spec:
+  schedule: "*/10 * * * *"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      ttlSecondsAfterFinished: 600
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: archiver
+              image: bitnami/kubectl:latest
+              securityContext:
+                runAsUser: 0
+              command:
+                - sh
+                - -c
+                - |
+                  ts=$(date +%Y%m%d%H%M%S)
+                  mkdir -p /tmp/work/app-logs
+                  PODS=$(kubectl get pod -n logging-system -l app=custom-app -o json | jq -r '.items[].status.podIP')
+                  for ip in $PODS; do
+                      echo "==== $ip ===="
+                      curl --fail --max-time 3 -s "http://$ip:8080/logs" > /tmp/work/app-logs/${ip}.log || echo "FAIL" > /tmp/work/app-logs/${ip}.log
+                  done
+                  tar -czf /tmp/app-logs-${ts}.tar.gz -C /tmp/work app-logs
+                  ls -lh /tmp
+                  sleep 600
