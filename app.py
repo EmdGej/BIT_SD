@@ -2,6 +2,7 @@ import os
 import json
 import logging
 import sys
+import time
 
 from logging.handlers import RotatingFileHandler
 from flask import Flask, request, jsonify, Response
@@ -88,6 +89,12 @@ def write_log():
     message = str(data["message"]).strip()
     if not message:
         return jsonify({"error": "message is required"}), 400
+
+
+    config = load_config()
+    delay = float(config.get("log_endpoint_delay_seconds", 0))
+    if delay > 0:
+        time.sleep(delay)
 
     logger.info(message)
 
