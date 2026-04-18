@@ -9,5 +9,6 @@ data:
       "welcome_message": "Welcome to the custom app",
       "log_level": "INFO",
       "log_file": "/app/logs/app.log",
-      "port": 8080
+      "port": 8080,
+      "log_endpoint_delay_seconds": 2
     }

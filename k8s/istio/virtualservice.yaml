@@ -1,0 +1,66 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: custom-app-vs
+  namespace: logging-system
+spec:
+  hosts:
+    - "*"
+  gateways:
+    - custom-app-gateway
+  http:
+    - name: post-log
+      match:
+        - uri:
+            exact: /log
+          method:
+            exact: POST
+      timeout: 1s
+      retries:
+        attempts: 2
+        perTryTimeout: 1s
+        retryOn: gateway-error,connect-failure,refused-stream,reset
+      route:
+        - destination:
+            host: custom-app-service.logging-system.svc.cluster.local
+            port:
+              number: 80
+    - name: get-root
+      match:
+        - uri:
+            exact: /
+          method:
+            exact: GET
+      route:
+        - destination:
+            host: custom-app-service.logging-system.svc.cluster.local
+            port:
+              number: 80
+    - name: get-status
+      match:
+        - uri:
+            exact: /status
+          method:
+            exact: GET
+      route:
+        - destination:
+            host: custom-app-service.logging-system.svc.cluster.local
+            port:
+              number: 80
+    - name: get-logs
+      match:
+        - uri:
+            exact: /logs
+          method:
+            exact: GET
+      route:
+        - destination:
+            host: custom-app-service.logging-system.svc.cluster.local
+            port:
+              number: 80
+    - name: unknown-404
+      match:
+        - uri:
+            prefix: /
+      directResponse:
+        status: 404
